@@ -1,0 +1,382 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<title>Holiday Management</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<style>
+:root{
+  --bg:#F1F3F7;
+  --header:#D0D4F2;
+  --odd:#F7F6FE;
+  --even:#FFFFFF;
+  --border:#D2D5DA;
+  --blue:#2F6BFF;
+  --green:#008000;
+  --red:#FF0000;
+  --orange:#FFA500;
+}
+*{box-sizing:border-box;font-family:system-ui,-apple-system,Segoe UI,Roboto}
+body{
+  margin:0;
+  background:#eef0f5;
+}
+.container{
+  margin:0 30px;
+  padding:20px;
+  background:var(--bg);
+  border-radius:15px;
+}
+.toolbar{
+  display:flex;
+  justify-content:flex-end;
+  align-items:center;
+  gap:14px;
+  flex-wrap:wrap;
+  margin-bottom:14px;
+}
+.icon-btn{
+  background:#fff;
+  border:1px solid var(--border);
+  padding:8px 10px;
+  border-radius:8px;
+  cursor:pointer;
+}
+.icon-btn:disabled{
+  opacity:.4;
+  cursor:not-allowed;
+}
+.search{
+  width:300px;
+  padding:8px 10px;
+  border:2px solid var(--border);
+  border-radius:8px;
+}
+.search:focus{
+  outline:none;
+  border-color:var(--blue);
+}
+.switch{
+  position:relative;
+  width:42px;
+  height:22px;
+}
+.switch input{display:none}
+.slider{
+  position:absolute;
+  inset:0;
+  background:#ccc;
+  border-radius:22px;
+  cursor:pointer;
+}
+.slider:before{
+  content:"";
+  position:absolute;
+  width:18px;height:18px;
+  left:2px;top:2px;
+  background:#fff;
+  border-radius:50%;
+  transition:.2s;
+}
+input:checked + .slider{
+  background:var(--blue);
+}
+input:checked + .slider:before{
+  transform:translateX(20px);
+}
+.table-wrap{
+  background:#fff;
+  border-radius:12px;
+  overflow:hidden;
+}
+table{
+  width:100%;
+  border-collapse:collapse;
+}
+thead th{
+  background:var(--header);
+  text-transform:uppercase;
+  font-weight:700;
+  padding:12px;
+  text-align:left;
+}
+thead th:first-child{border-top-left-radius:12px}
+thead th:last-child{border-top-right-radius:12px}
+tbody tr:nth-child(odd){background:var(--odd)}
+tbody tr:nth-child(even){background:var(--even)}
+td{
+  padding:10px 12px;
+  vertical-align:middle;
+}
+.status.upcoming{color:var(--orange)}
+.status.ongoing{color:var(--green)}
+.status.over{color:var(--red)}
+.actions button{
+  background:none;
+  border:none;
+  cursor:pointer;
+  margin-right:6px;
+}
+.actions button:disabled{
+  opacity:.4;
+  cursor:not-allowed;
+}
+.edit-input{
+  width:100%;
+  padding:6px 8px;
+  border:2px solid var(--border);
+  border-radius:6px;
+}
+.edit-input:focus{
+  outline:none;
+  border-color:var(--blue);
+}
+.pagination{
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  padding:10px;
+  font-size:14px;
+}
+.pagination button{
+  padding:4px 10px;
+  border:1px solid var(--border);
+  background:#fff;
+  border-radius:6px;
+}
+.pagination button:disabled{
+  opacity:.4;
+}
+.filter-pop{
+  position:fixed;
+  right:40px;
+  top:90px;
+  width:220px;
+  background:#fff;
+  border-radius:12px;
+  padding:14px;
+  box-shadow:0 10px 30px rgba(0,0,0,.15);
+  display:none;
+  z-index:50;
+}
+.filter-pop input{
+  width:100%;
+  margin-bottom:8px;
+  padding:6px;
+  border:2px solid var(--border);
+  border-radius:6px;
+}
+.filter-pop .top{
+  display:flex;
+  justify-content:space-between;
+  font-size:13px;
+  margin-bottom:8px;
+}
+.toast{
+  position:fixed;
+  top:20px;
+  left:50%;
+  transform:translateX(-50%);
+  padding:10px 18px;
+  border-radius:8px;
+  color:#fff;
+  display:none;
+  z-index:100;
+}
+.toast.success{background:var(--green)}
+.toast.error{background:var(--red)}
+.spinner{
+  display:flex;
+  justify-content:center;
+  padding:40px;
+}
+.spinner div{
+  width:30px;height:30px;
+  border:4px solid #ccc;
+  border-top:4px solid var(--blue);
+  border-radius:50%;
+  animation:spin 1s linear infinite;
+}
+@keyframes spin{to{transform:rotate(360deg)}}
+@media(max-width:1020px){
+  table, thead, tbody, th, td, tr{display:block}
+  thead{display:none}
+  tr{margin-bottom:10px;border-bottom:1px solid #eee}
+  td{display:flex;justify-content:space-between}
+  td::before{
+    content:attr(data-label);
+    font-weight:600;
+  }
+}
+</style>
+</head>
+<body>
+<div class="container">
+  <div class="toolbar">
+    <input id="search" class="search" placeholder="Search holidays..." />
+    <button class="icon-btn" onclick="toggleFilter()">🔍</button>
+    <button class="icon-btn" onclick="location.href='/app/settings/holiday/config'">＋</button>
+    <label>SUN
+      <span class="switch">
+        <input type="checkbox" id="sunToggle">
+        <span class="slider"></span>
+      </span>
+    </label>
+    <label>SAT
+      <span class="switch">
+        <input type="checkbox" id="satToggle">
+        <span class="slider"></span>
+      </span>
+    </label>
+  </div>
+  <div class="table-wrap" id="tableWrap">
+    <div class="spinner" id="spinner"><div></div></div>
+    <table id="table" style="display:none">
+      <thead>
+        <tr>
+          <th style="width:200px">Event</th>
+          <th style="width:150px">Start Date</th>
+          <th style="width:150px">End Date</th>
+          <th>Status</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody id="tbody"></tbody>
+    </table>
+  </div>
+  <div class="pagination">
+    <div id="info"></div>
+    <div>
+      <select id="rpp">
+        <option>10</option><option>20</option><option>30</option><option>40</option>
+      </select>
+      <button id="prev">◀</button>
+      <button id="next">▶</button>
+    </div>
+  </div>
+</div>
+<div class="filter-pop" id="filter">
+  <div class="top">
+    <strong>FILTERS</strong>
+    <button onclick="toggleFilter()">✕</button>
+  </div>
+  <input type="date" id="fStart">
+  <input type="date" id="fEnd">
+  <button onclick="resetFilter()">RESET</button>
+</div>
+<div class="toast" id="toast"></div>
+<script>
+const $=id=>document.getElementById(id);
+const fmt=d=>d.split('-').reverse().join('-');
+const today=new Date().toISOString().slice(0,10);
+function toast(msg,type){
+  const t=$('toast');
+  t.textContent=msg;
+  t.className='toast '+type;
+  t.style.display='block';
+  setTimeout(()=>t.style.display='none',3000);
+}
+function load(key,def){
+  try{return JSON.parse(localStorage.getItem(key))||def}
+  catch{return def}
+}
+function save(key,val){
+  try{localStorage.setItem(key,JSON.stringify(val))}
+  catch{}
+}
+let holidays=[];
+let page=1, rpp=10;
+setTimeout(()=>{
+  holidays=load('holidays',[
+    {_id:Date.now(),name:'Christmas',start_date:'2025-12-25',end_date:'2025-12-25'}
+  ]).map(h=>({...h,isEditing:false,isDelete:false}));
+  $('spinner').style.display='none';
+  $('table').style.display='table';
+  render();
+},500);
+function status(h){
+  if(h.end_date<today) return ['Over','over'];
+  if(h.start_date>today) return ['Upcoming','upcoming'];
+  return ['Ongoing','ongoing'];
+}
+function render(){
+  const q=$('search').value.toLowerCase();
+  let data=holidays.filter(h=>
+    h.name.toLowerCase().includes(q) ||
+    fmt(h.start_date).includes(q) ||
+    fmt(h.end_date).includes(q)
+  );
+  const fs=$('fStart').value, fe=$('fEnd').value;
+  if(fs) data=data.filter(h=>h.start_date>=fs);
+  if(fe) data=data.filter(h=>h.end_date<=fe);
+  const total=data.length;
+  const start=(page-1)*rpp;
+  const rows=data.slice(start,start+rpp);
+  $('tbody').innerHTML=rows.map(h=>{
+    const [txt,cls]=status(h);
+    return `
+    <tr>
+      <td data-label="Event">${h.isEditing?`<input class="edit-input" value="${h.name}" onchange="hName('${h._id}',this.value)">`:h.name}</td>
+      <td data-label="Start Date">${h.isEditing?`<input type="date" class="edit-input" value="${h.start_date}" onchange="hStart('${h._id}',this.value)">`:fmt(h.start_date)}</td>
+      <td data-label="End Date">${h.isEditing?`<input type="date" class="edit-input" value="${h.end_date}" onchange="hEnd('${h._id}',this.value)">`:fmt(h.end_date)}</td>
+      <td data-label="Status" class="status ${cls}">${txt}</td>
+      <td class="actions" data-label="Actions">
+        ${h.isEditing
+          ?`<button onclick="saveEdit('${h._id}')">💾</button>
+            <button onclick="cancelEdit('${h._id}')">✕</button>`
+          :`<button onclick="edit('${h._id}')" ${h.end_date<today?'title="Cannot edit past holidays" disabled':''}>✎</button>
+            <button onclick="del('${h._id}')">🗑</button>`
+        }
+      </td>
+    </tr>`;
+  }).join('') || `<tr><td colspan="5">No holidays found</td></tr>`;
+  $('info').textContent=`Showing ${total?start+1:0}–${Math.min(start+rpp,total)} of ${total} entries`;
+  $('prev').disabled=page===1;
+  $('next').disabled=start+rpp>=total;
+}
+function edit(id){holidays.forEach(h=>h.isEditing=h._id==id);render()}
+function cancelEdit(id){holidays.forEach(h=>h.isEditing=false);render()}
+function saveEdit(id){
+  const h=holidays.find(h=>h._id==id);
+  if(h.end_date<h.start_date) return toast('End date must be after start date','error');
+  h.isEditing=false;
+  save('holidays',holidays);
+  toast('Holiday updated successfully','success');
+  render();
+}
+function del(id){
+  if(!confirm('Delete holiday?'))return;
+  holidays=holidays.filter(h=>h._id!=id);
+  save('holidays',holidays);
+  toast('Holiday deleted','success');
+  render();
+}
+function hName(id,v){holidays.find(h=>h._id==id).name=v}
+function hStart(id,v){holidays.find(h=>h._id==id).start_date=v}
+function hEnd(id,v){holidays.find(h=>h._id==id).end_date=v}
+$('search').oninput=()=>{page=1;render()};
+$('rpp').onchange=e=>{rpp=+e.target.value;page=1;render()};
+$('prev').onclick=()=>{page--;render()};
+$('next').onclick=()=>{page++;render()};
+function toggleFilter(){
+  $('filter').style.display=$('filter').style.display?'':'block';
+  document.body.style.overflow=$('filter').style.display?'hidden':'';
+}
+function resetFilter(){
+  $('fStart').value=$('fEnd').value='';
+  page=1;render();
+}
+const days=load('weekdays',[{dayNumber:0,active:false},{dayNumber:6,active:false}]);
+$('sunToggle').checked=days.find(d=>d.dayNumber===0).active;
+$('satToggle').checked=days.find(d=>d.dayNumber===6).active;
+$('sunToggle').onchange=e=>{
+  days.find(d=>d.dayNumber===0).active=e.target.checked;
+  save('weekdays',days);
+};
+$('satToggle').onchange=e=>{
+  days.find(d=>d.dayNumber===6).active=e.target.checked;
+  save('weekdays',days);
+};
+</script>
+</body>
+</html>
